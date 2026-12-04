@@ -1,3 +1,5 @@
+const loadConfig = require("./app/config/config");
+const Supplier = require("./app/models/supplier.model");
 const express = require("express");
 const bodyParser = require("body-parser");
 const cors = require("cors")
@@ -51,8 +53,25 @@ app.use(function (req, res, next) {
 })
 
 
-// set port, listen for requests
-const app_port = process.env.APP_PORT ||3000
-app.listen(app_port, () => {
-    console.log(`Server is running on port ${app_port}.`);
-});
+// Load database configuration before starting the server
+async function startServer() {
+    try {
+        const dbConfig = await loadConfig();
+
+        // Initialize the database model
+        Supplier.initialize(dbConfig);
+
+        // Start Express
+        const app_port = process.env.APP_PORT || 3000;
+
+        app.listen(app_port, () => {
+            console.log(`Server is running on port ${app_port}.`);
+        });
+
+    } catch (error) {
+        console.error("Application startup failed:", error);
+        process.exit(1);
+    }
+}
+
+startServer();
