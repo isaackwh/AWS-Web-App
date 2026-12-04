@@ -1,41 +1,29 @@
 
-const AWS = require('aws-sdk');
+const AWS = require("aws-sdk");
 
 const client = new AWS.SecretsManager({
-    region: 'us-east-1'
+    region: "us-east-1"
 });
 
-const secretName = 'Mydbsecret';
+const secretName = "YOUR_RDS_SECRET_NAME";
+
+const config = {};
 
 async function loadConfig() {
-    try {
-        const data = await client.getSecretValue({
-            SecretId: secretName
-        }).promise();
+    const data = await client.getSecretValue({
+        SecretId: secretName
+    }).promise();
 
-        const secret = JSON.parse(data.SecretString);
+    const secret = JSON.parse(data.SecretString);
 
-        const config = {
-            APP_DB_HOST: process.env.APP_DB_HOST || secret.host,
-            APP_DB_USER: process.env.APP_DB_USER || secret.user,
-            APP_DB_PASSWORD: process.env.APP_DB_PASSWORD || secret.password,
-            APP_DB_NAME: process.env.APP_DB_NAME || secret.db
-        };
+    config.APP_DB_HOST = "database-1.co4pi5rr48tf.us-east-1.rds.amazonaws.com";
+    config.APP_DB_USER = secret.username;
+    config.APP_DB_PASSWORD = secret.password;
+    config.APP_DB_NAME = "STUDENTS";
 
-        for (const [key, value] of Object.entries(config)) {
-            if (!value) {
-                throw new Error(`Missing configuration: ${key}`);
-            }
-        }
+    console.log("Successfully loaded database configuration.");
 
-        console.log('Successfully loaded database configuration.');
-
-        return config;
-
-    } catch (err) {
-        console.error('Failed to load database configuration:', err.message);
-        throw err;
-    }
+    return config;
 }
 
 module.exports = loadConfig;
