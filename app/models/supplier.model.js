@@ -1,5 +1,8 @@
+
 const mysql = require("mysql2");
-const dbConfig = require("../config/config");
+
+let dbConfig;
+
 // constructor
 const Supplier = function (supplier) {
     this.id = supplier.id;
@@ -10,24 +13,35 @@ const Supplier = function (supplier) {
     this.email = supplier.email;
     this.phone = supplier.phone;
 };
-// connecting on each request so the server will start without a db connection, plus
-//   a simple mechanism enabling the app to recover from a momentary missing db connection
+
+// Initialize database configuration
+Supplier.initialize = (config) => {
+    dbConfig = config;
+};
+
+// Connect to RDS
 Supplier.dbConnect = () => {
+    if (!dbConfig) {
+        throw new Error("Database configuration has not been initialized.");
+    }
+
     const connection = mysql.createConnection({
         host: dbConfig.APP_DB_HOST,
         user: dbConfig.APP_DB_USER,
         password: dbConfig.APP_DB_PASSWORD,
-        database: dbConfig.APP_DB_NAME
+        database: dbConfig.APP_DB_NAME,
+        port: 3306
     });
+
     connection.connect(error => {
         if (error) {
-            console.log("Error connecting to Db")
-            throw error;
+            console.error("Error connecting to Db:", error);
         }
-        console.log("Successfully connected to the database.");
     });
+
     return connection;
-}
+};
+
 
 Supplier.create = (newSupplier, result) => {
     const dbConn = Supplier.dbConnect();
