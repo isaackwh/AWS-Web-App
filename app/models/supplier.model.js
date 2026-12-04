@@ -30,7 +30,7 @@ Supplier.dbConnect = () => {
         user: dbConfig.APP_DB_USER,
         password: dbConfig.APP_DB_PASSWORD,
         database: dbConfig.APP_DB_NAME,
-        port: 3306
+        port: dbConfig.APP_DB_PORT || 3306
     });
 
     connection.connect(error => {
@@ -98,19 +98,26 @@ Supplier.getAll = result => {
 
 Supplier.findById = (supplierId, result) => {
     const dbConn = Supplier.dbConnect();
-    dbConn.query(`SELECT * FROM students WHERE id = ${supplierId}`, (err, res) => {
-        if (err) {
-            console.log("error: ", err);
-            result(err, null);
-            return;
+
+    dbConn.query(
+        "SELECT * FROM students WHERE id = ?",
+        [supplierId],
+        (err, res) => {
+            dbConn.end();
+
+            if (err) {
+                result(err, null);
+                return;
+            }
+
+            if (res.length) {
+                result(null, res[0]);
+                return;
+            }
+
+            result({ kind: "not_found" }, null);
         }
-        if (res.length) {
-            console.log("found supplier: ", res[0]);
-            result(null, res[0]);
-            return;
-        }
-        result({kind: "not_found"}, null);
-    });
+    );
 };
 
 Supplier.updateById = (id, supplier, result) => {
