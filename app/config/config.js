@@ -8,36 +8,34 @@ const client = new AWS.SecretsManager({
 const secretName = 'Mydbsecret';
 
 async function loadConfig() {
-    let secretConfig = {};
-
     try {
         const data = await client.getSecretValue({
             SecretId: secretName
         }).promise();
 
-        secretConfig = JSON.parse(data.SecretString);
+        const secret = JSON.parse(data.SecretString);
 
-        console.log('Successfully retrieved Mydbsecret');
+        const config = {
+            APP_DB_HOST: process.env.APP_DB_HOST || secret.host,
+            APP_DB_USER: process.env.APP_DB_USER || secret.user,
+            APP_DB_PASSWORD: process.env.APP_DB_PASSWORD || secret.password,
+            APP_DB_NAME: process.env.APP_DB_NAME || secret.db
+        };
+
+        for (const [key, value] of Object.entries(config)) {
+            if (!value) {
+                throw new Error(`Missing configuration: ${key}`);
+            }
+        }
+
+        console.log('Successfully loaded database configuration.');
+
+        return config;
 
     } catch (err) {
-        console.error('Failed to retrieve Mydbsecret:', err.message);
+        console.error('Failed to load database configuration:', err.message);
         throw err;
     }
-
-    const config = {
-        APP_DB_HOST: process.env.APP_DB_HOST || secretConfig.host,
-        APP_DB_USER: process.env.APP_DB_USER || secretConfig.user,
-        APP_DB_PASSWORD: process.env.APP_DB_PASSWORD || secretConfig.password,
-        APP_DB_NAME: process.env.APP_DB_NAME || secretConfig.db
-    };
-
-    for (const [key, value] of Object.entries(config)) {
-        if (!value) {
-            throw new Error(`Missing database configuration: ${key}`);
-        }
-    }
-
-    return config;
 }
 
-module.exports = loadConfig();
+module.exports = loadConfig;
